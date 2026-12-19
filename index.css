@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Noto Sans Tamil", "Noto Sans Sinhala", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", "Noto Sans Sinhala", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-royal-brown: #24150E;
+  --color-royal-brown-deep: #170D08;
+  --color-royal-brown-soft: #3B2418;
+  --color-gold: #C89D54;
+  --color-gold-light: #E2C382;
+  --color-gold-dark: #9D7635;
+  --color-cream: #FAF6F0;
+  --color-cream-muted: #F1E9DC;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes slow-zoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+.animate-hero-zoom {
+  animation: slow-zoom 22s ease-out forwards;
+}
+
+@keyframes whatsapp-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70% {
+    transform: scale(1.18, 1.32);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18, 1.32);
+    opacity: 0;
+  }
+}
+
+.animate-whatsapp-pulse {
+  animation: whatsapp-pulse-ring 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.contact-icon-interactive {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 280ms ease;
+}
+
+.group:hover .contact-icon-interactive,
+.contact-icon-interactive:hover {
+  transform: translateY(-3px);
+}
+
+.back-to-top-arrow {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .back-to-top-arrow {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-zoom,
+  .animate-whatsapp-pulse {
+    animation: none;
+  }
+
+  .contact-icon-interactive,
+  .back-to-top-arrow {
+    transition: color 200ms ease;
+  }
+
+  .group:hover .contact-icon-interactive,
+  .contact-icon-interactive:hover,
+  .group:hover .back-to-top-arrow {
+    transform: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input[type="text"],
+  html.has-custom-cursor input[type="email"],
+  html.has-custom-cursor input[type="tel"],
+  html.has-custom-cursor input[type="password"],
+  html.has-custom-cursor input[type="search"],
+  html.has-custom-cursor input[type="url"],
+  html.has-custom-cursor textarea {
+    cursor: text !important;
+  }
+}
