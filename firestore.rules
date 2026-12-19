@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3 && data.email.size() <= 160
+        && data.provider is string
+        && data.provider in ['google.com', 'facebook.com', 'password']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Reservation
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'userId', 'referenceCode', 'bookingType', 'roomId', 'roomName',
+          'checkIn', 'checkOut', 'guests', 'guestName', 'guestEmail',
+          'guestPhone', 'specialRequests', 'estimatedTotalUsd', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'referenceCode', 'bookingType', 'roomId', 'roomName',
+          'checkIn', 'checkOut', 'guests', 'guestName', 'guestEmail',
+          'guestPhone', 'specialRequests', 'estimatedTotalUsd', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referenceCode is string
+        && data.referenceCode.size() >= 6 && data.referenceCode.size() <= 24
+        && data.referenceCode.matches('^YEH-[0-9]{6}$')
+        && data.bookingType is string
+        && data.bookingType in ['stay', 'dining', 'transfer', 'tour']
+        && data.roomId is string
+        && data.roomId.size() >= 1 && data.roomId.size() <= 64
+        && data.roomName is string
+        && data.roomName.size() >= 1 && data.roomName.size() <= 80
+        && data.checkIn is string
+        && data.checkIn.size() >= 1 && data.checkIn.size() <= 20
+        && data.checkOut is string
+        && data.checkOut.size() >= 1 && data.checkOut.size() <= 20
+        && data.guests is string
+        && data.guests.size() >= 1 && data.guests.size() <= 60
+        && data.guestName is string
+        && data.guestName.size() >= 1 && data.guestName.size() <= 100
+        && data.guestEmail is string
+        && data.guestEmail.size() >= 3 && data.guestEmail.size() <= 160
+        && data.guestPhone is string
+        && data.guestPhone.size() >= 5 && data.guestPhone.size() <= 32
+        && data.specialRequests is string
+        && data.specialRequests.size() <= 400
+        && data.estimatedTotalUsd is number
+        && data.estimatedTotalUsd >= 0 && data.estimatedTotalUsd <= 100000
+        && data.status is string
+        && data.status in ['requested', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: GuestReview (Zero PII)
+    function isValidGuestReview(data) {
+      return data.keys().hasAll([
+          'userId', 'guestName', 'guestLocation', 'stayType',
+          'rating', 'comment', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'guestName', 'guestLocation', 'stayType',
+          'rating', 'comment', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.guestName is string
+        && data.guestName.size() >= 1 && data.guestName.size() <= 80
+        && data.guestLocation is string
+        && data.guestLocation.size() <= 80
+        && data.stayType is string
+        && data.stayType.size() <= 80
+        && data.rating is int
+        && data.rating >= 1 && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() >= 5 && data.comment.size() <= 600
+        && data.status is string
+        && data.status in ['published']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Collection (PII strictly restricted to verified owner; list disabled)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'provider', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Bookings Collection (Owner-scoped reads, validated creation, cancel-only updates)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().userId == request.auth.uid;
+      allow create: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && incoming().status == 'requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'requested'
+        && incoming().status == 'cancelled'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Reviews Collection (Zero PII, published reads for signed-in guests, verified author create/delete)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId)
+        && isSignedIn()
+        && existing().status == 'published';
+      allow list: if isSignedIn()
+        && existing().status == 'published';
+      allow create: if isValidId(reviewId)
+        && isVerifiedUser()
+        && isValidGuestReview(incoming())
+        && incoming().status == 'published'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reviewId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid;
+    }
+  }
+}

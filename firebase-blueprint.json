@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated hotel guest profile record containing private contact information.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Guest display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Guest email address.",
+          "maxLength": 160
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google.com", "facebook.com", "password"],
+          "description": "Authentication provider used for sign-in.",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "provider", "createdAt", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Suite or dining reservation request created by an authenticated guest.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "description": "Unique booking reference code.",
+          "maxLength": 24,
+          "pattern": "^YEH-[0-9]{6}$"
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["stay", "dining", "transfer", "tour"],
+          "description": "Type of hotel reservation.",
+          "maxLength": 16
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Selected suite identifier.",
+          "maxLength": 64
+        },
+        "roomName": {
+          "type": "string",
+          "description": "Selected suite display name.",
+          "maxLength": 80
+        },
+        "checkIn": {
+          "type": "string",
+          "description": "Check-in or dining date (YYYY-MM-DD).",
+          "maxLength": 20
+        },
+        "checkOut": {
+          "type": "string",
+          "description": "Check-out date (YYYY-MM-DD).",
+          "maxLength": 20
+        },
+        "guests": {
+          "type": "string",
+          "description": "Guest count description.",
+          "maxLength": 60
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Primary guest name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "guestEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Primary guest email.",
+          "maxLength": 160
+        },
+        "guestPhone": {
+          "type": "string",
+          "description": "Primary guest phone or WhatsApp.",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "specialRequests": {
+          "type": "string",
+          "description": "Optional special requests.",
+          "maxLength": 400
+        },
+        "estimatedTotalUsd": {
+          "type": "number",
+          "description": "Estimated total in USD."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["requested", "cancelled"],
+          "description": "Reservation status.",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "referenceCode",
+        "bookingType",
+        "roomId",
+        "roomName",
+        "checkIn",
+        "checkOut",
+        "guests",
+        "guestName",
+        "guestEmail",
+        "guestPhone",
+        "specialRequests",
+        "estimatedTotalUsd",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuestReview": {
+      "title": "GuestReview",
+      "description": "Public guest review and 1-5 star rating published by an authenticated guest.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Public display name of the reviewing guest.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "guestLocation": {
+          "type": "string",
+          "description": "Guest city or country.",
+          "maxLength": 80
+        },
+        "stayType": {
+          "type": "string",
+          "description": "Suite or dining experience reviewed.",
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Written guest testimonial comment.",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"],
+          "description": "Publication status of the review.",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "guestName",
+        "guestLocation",
+        "stayType",
+        "rating",
+        "comment",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private guest profile document keyed by Firebase Auth UID."
+    },
+    "/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/Reservation"
+      },
+      "description": "Guest stay and dining reservation requests scoped to userId."
+    },
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/GuestReview"
+      },
+      "description": "Published guest reviews and star ratings visible to signed-in guests."
+    }
+  }
+}

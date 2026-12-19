@@ -1,0 +1,6 @@
+{
+  "name": "Yaazh Empire Hotel",
+  "description": "Luxury heritage 5-star hotel in Jaffna, Sri Lanka, blending Tamil cultural elegance with modern hospitality.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
